@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4a2e16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lucky Sanchez" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+  <title>Lucky Sanchez</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <!-- MENU SCREEN -->
+      <section id="screen-menu" class="screen active">
+        <div class="top-bar">
+          <button id="btn-install" class="pill-btn install-btn hidden" type="button"></button>
+          <button id="btn-sound" class="pill-btn" type="button"></button>
+          <button id="btn-dpad-toggle" class="pill-btn" type="button"></button>
+          <button id="btn-lang-menu" class="pill-btn lang-btn" type="button">DE</button>
+        </div>
+        <div class="title-wrap">
+          <img class="menu-logo" src="assets/images/logo.png" alt="Lucky Sanchez" />
+          <span class="title-web" aria-label="Web Edition">WEB</span>
+        </div>
+        <div class="menu-panel">
+          <button id="btn-play" class="game-btn primary" type="button"></button>
+          <button id="btn-level-select" class="game-btn" type="button"></button>
+          <button id="btn-instructions" class="game-btn" type="button"></button>
+          <button id="btn-credits" class="game-btn" type="button"></button>
+          <button id="btn-music" class="game-btn" type="button"></button>
+        </div>
+        <div id="music-modal" class="modal hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <h2 id="music-modal-title"></h2>
+            <p id="music-modal-body"></p>
+            <button id="btn-music-close" class="game-btn" type="button"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECT SCREEN -->
+      <section id="screen-levels" class="screen">
+        <div class="screen-header">
+          <h2 id="levels-title"></h2>
+          <div class="header-actions">
+            <button id="btn-lang-levels" class="pill-btn lang-btn" type="button">DE</button>
+          </div>
+        </div>
+        <div class="levels-layout">
+          <div class="levels-grid-wrap">
+            <div id="levels-grid" class="levels-grid"></div>
+            <div class="levels-special-row">
+              <button id="btn-level-50" class="game-btn special-btn" type="button"></button>
+              <button id="btn-level-51" class="game-btn special-btn bonus-btn" type="button"></button>
+            </div>
+            <div class="levels-util-row">
+              <button id="btn-unlock-all" class="pill-btn" type="button"></button>
+              <button id="btn-reset-progress" class="pill-btn danger" type="button"></button>
+            </div>
+          </div>
+          <div class="levels-side">
+            <div class="speech-box">
+              <p id="levels-bubble"></p>
+            </div>
+            <img class="sanchez-portrait" src="assets/images/sanchez_portrait.png" alt="Lucky Sanchez" />
+            <button id="btn-levels-back" class="game-btn" type="button"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSTRUCTIONS SCREEN -->
+      <section id="screen-instructions" class="screen">
+        <div class="screen-header">
+          <h2 id="instr-title"></h2>
+          <div class="header-actions">
+            <button id="btn-lang-instr" class="pill-btn lang-btn" type="button">DE</button>
+            <button id="btn-instr-back" class="pill-btn" type="button"></button>
+          </div>
+        </div>
+        <div id="instr-clean" class="instr-clean">
+          <p id="instr-goal" class="instr-goal"></p>
+          <div id="instr-items" class="instr-items"></div>
+          <div class="instr-notes">
+            <p id="instr-drunk"></p>
+            <p id="instr-invisible"></p>
+            <p id="instr-shortcuts" class="mono"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- CREDITS SCREEN -->
+      <section id="screen-credits" class="screen">
+        <div class="screen-header">
+          <h2 id="credits-title"></h2>
+          <div class="header-actions">
+            <button id="btn-lang-credits" class="pill-btn lang-btn" type="button">DE</button>
+            <button id="btn-credits-back" class="pill-btn" type="button"></button>
+          </div>
+        </div>
+        <div class="credits-viewport">
+          <div id="credits-scroll" class="credits-scroll"></div>
+        </div>
+      </section>
+
+      <!-- GAME SCREEN -->
+      <section id="screen-game" class="screen">
+        <canvas id="game-canvas" width="1024" height="768"></canvas>
+        <!-- Crisp clickable/touchable buttons aligned over the right side of the HUD bar -->
+        <div class="hud-actions">
+          <button id="btn-hud-undo" class="hud-btn" type="button"></button>
+          <button id="btn-hud-retry" class="hud-btn" type="button"></button>
+          <button id="btn-hud-exit" class="hud-btn" type="button"></button>
+        </div>
+        <!-- Quick floating controls on top-right of game stage -->
+        <div class="game-top-controls">
+          <button id="btn-game-dpad" class="pill-btn compact" type="button" title="D-Pad">✚</button>
+          <button id="btn-game-sound" class="pill-btn compact" type="button" title="Sound">🔊</button>
+          <button id="btn-game-lang" class="pill-btn compact lang-btn" type="button">DE</button>
+        </div>
+        <!-- Drunk badge -->
+        <div id="drunk-badge" class="drunk-badge hidden"></div>
+      </section>
+
+      <!-- ENDING SCREEN -->
+      <section id="screen-ending" class="screen">
+        <canvas id="ending-canvas" width="1024" height="768"></canvas>
+        <div class="ending-actions">
+          <button id="btn-ending-bonus" class="game-btn special-btn hidden" type="button"></button>
+          <button id="btn-ending-skip" class="game-btn" type="button"></button>
+          <button id="btn-lang-ending" class="pill-btn lang-btn" type="button">DE</button>
+        </div>
+      </section>
+    </div>
+    <!-- Touch D-Pad (sits in left side margin outside the board on wide landscape phones when toggled ON) -->
+    <div id="touch-dpad" class="touch-dpad hidden" aria-label="Touch controls">
+      <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Up">▲</button>
+      <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Left">◀</button>
+      <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Right">▶</button>
+      <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Down">▼</button>
+    </div>
+
+    <!-- Full-screen portrait blocker overlay on phones -->
+    <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true">📱</div>
+        <h2 id="rotate-title"></h2>
+        <p id="rotate-body"></p>
+      </div>
+    </div>
+    <p id="controls-hint" class="controls-hint"></p>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
