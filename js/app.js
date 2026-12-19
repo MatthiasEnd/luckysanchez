@@ -511,8 +511,8 @@
         ctx.lineWidth = 5;
         ctx.font = 'bold 54px Arial, sans-serif';
         ctx.textAlign = 'center';
-        ctx.strokeText('Viva Amerika!', 512, 120);
-        ctx.fillText('Viva Amerika!', 512, 120);
+        ctx.strokeText('Fiesta Time!', 512, 120);
+        ctx.fillText('Fiesta Time!', 512, 120);
       }
       endingRaf = requestAnimationFrame(step);
     };

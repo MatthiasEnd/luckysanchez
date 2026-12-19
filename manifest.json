@@ -1,7 +1,7 @@
 {
   "name": "Lucky Sanchez",
   "short_name": "LuckySanchez",
-  "description": "Retro tile-grid puzzle game — guide Lucky Sanchez across 52 levels to America!",
+  "description": "Retro tile-grid puzzle game — guide Lucky Sanchez through 52 puzzle levels to the grand finale!",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

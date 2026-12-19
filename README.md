@@ -3,7 +3,7 @@
 Installable, offline-ready mobile web version of **Lucky Sanchez** — built to host directly on **GitHub Pages**.
 
 ## What's included
-- Full 52-level HTML5 Canvas 2D game (levels `0–49`, `Viva America` level `50`, and bonus `USA` level `51`)
+- Full 52-level HTML5 Canvas 2D game (levels `0–49`, `Grand Finale` level `50`, and bonus `USA` level `51`)
 - Bilingual **English / German** toggle (`DE`/`EN`)
 - **Touch controls**: swipe-only by default (cleanest board); toggle the **D-Pad** ON to place it in the **left side margin outside the board** in landscape so thumbs never cover tiles
 - **Full multi-step Undo stack** (reverts position, stones, invisible stones, nachos, tequila, key, goal, score, and drunk level)
