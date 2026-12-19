@@ -1,5 +1,5 @@
 // Offline service worker for Lucky Sanchez Mobile PWA (relative URLs for GitHub Pages)
-const CACHE_NAME = 'lucky-sanchez-v4';
+const CACHE_NAME = 'lucky-sanchez-v5';
 const PRECACHE_URLS = [
   "./",
   "./index.html",

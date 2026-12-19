@@ -50,6 +50,14 @@ window.LS = window.LS || {};
   let audioCtx = null;
   let noiseBuffer = null;
   let stepToggle = false;
+  let audioUnlocked = false;
+
+  // Allow Web Audio to play even when iPhone Silent Switch is on (iOS 17+)
+  try {
+    if (navigator.audioSession && 'type' in navigator.audioSession) {
+      navigator.audioSession.type = 'playback';
+    }
+  } catch (_) {}
 
   function loadAll() {
     if (readyPromise) return readyPromise;
@@ -72,22 +80,50 @@ window.LS = window.LS || {};
     return readyPromise;
   }
 
+  function ensureNoiseBuffer(ctx) {
+    if (!noiseBuffer && ctx) {
+      const len = Math.floor(ctx.sampleRate * 0.25);
+      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+  }
+
   function getAudioCtx() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
     if (!audioCtx) {
       audioCtx = new AudioContextClass();
     }
-    if (audioCtx.state === 'suspended') {
+    try {
+      if (navigator.audioSession && 'type' in navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (_) {}
+    if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
       audioCtx.resume().catch(() => {});
     }
-    if (!noiseBuffer && audioCtx) {
-      const len = Math.floor(audioCtx.sampleRate * 0.25);
-      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    }
+    ensureNoiseBuffer(audioCtx);
     return audioCtx;
+  }
+
+  // Robust iOS Safari unlock: keep listening whenever context is not running
+  function unlockAudio() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (!audioUnlocked) {
+      try {
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(ctx.destination);
+        src.start(0);
+        audioUnlocked = true;
+      } catch (_) {}
+    }
+    if (ctx.state !== 'running') {
+      ctx.resume().catch(() => {});
+    }
   }
 
   function playTone(ctx, type, f0, f1, start, dur, gainPeak) {
@@ -222,12 +258,13 @@ window.LS = window.LS || {};
     }
   }
 
-  function unlockAudio() {
-    getAudioCtx();
-  }
-  window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
-  window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
-  window.addEventListener('keydown', unlockAudio, { once: true, passive: true });
+  // Keep unlocking on user gestures & foreground return (handles iOS 'interrupted' state)
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((evt) => {
+    window.addEventListener(evt, unlockAudio, { passive: true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') unlockAudio();
+  });
 
   function vibrate(pattern) {
     try {
