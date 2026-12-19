@@ -48,16 +48,21 @@ window.LS = window.LS || {};
   const images = {};
   let readyPromise = null;
   let audioCtx = null;
+  let masterNode = null;
   let noiseBuffer = null;
   let stepToggle = false;
   let audioUnlocked = false;
+  let resumePending = false;
 
   // Allow Web Audio to play even when iPhone Silent Switch is on (iOS 17+)
-  try {
-    if (navigator.audioSession && 'type' in navigator.audioSession) {
-      navigator.audioSession.type = 'playback';
-    }
-  } catch (_) {}
+  function setPlaybackSession() {
+    try {
+      if (navigator.audioSession && 'type' in navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (_) {}
+  }
+  setPlaybackSession();
 
   function loadAll() {
     if (readyPromise) return readyPromise;
@@ -92,28 +97,49 @@ window.LS = window.LS || {};
   function getAudioCtx() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
+    if (audioCtx && audioCtx.state === 'closed') {
+      audioCtx = null;
+      masterNode = null;
+      noiseBuffer = null;
+      audioUnlocked = false;
+    }
     if (!audioCtx) {
-      audioCtx = new AudioContextClass();
+      audioCtx = new AudioContextClass({ latencyHint: 'interactive' });
+      // Master gain + soft compressor prevents iPhone speaker clipping & audio dropouts
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -12;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.12;
+      masterNode = audioCtx.createGain();
+      masterNode.gain.value = 0.85;
+      masterNode.connect(comp);
+      comp.connect(audioCtx.destination);
     }
-    try {
-      if (navigator.audioSession && 'type' in navigator.audioSession) {
-        navigator.audioSession.type = 'playback';
-      }
-    } catch (_) {}
-    if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
-      audioCtx.resume().catch(() => {});
-    }
+    setPlaybackSession();
     ensureNoiseBuffer(audioCtx);
     return audioCtx;
+  }
+
+  function safeResume(ctx) {
+    if (!ctx || ctx.state === 'running' || resumePending) return;
+    resumePending = true;
+    ctx.resume()
+      .catch(() => {})
+      .finally(() => {
+        resumePending = false;
+      });
   }
 
   // Robust iOS Safari unlock: keep listening whenever context is not running
   function unlockAudio() {
     const ctx = getAudioCtx();
     if (!ctx) return;
-    if (!audioUnlocked) {
+    safeResume(ctx);
+    if (!audioUnlocked && ctx.state === 'running') {
       try {
-        const silent = ctx.createBuffer(1, 1, 22050);
+        const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
         const src = ctx.createBufferSource();
         src.buffer = silent;
         src.connect(ctx.destination);
@@ -121,12 +147,10 @@ window.LS = window.LS || {};
         audioUnlocked = true;
       } catch (_) {}
     }
-    if (ctx.state !== 'running') {
-      ctx.resume().catch(() => {});
-    }
   }
 
   function playTone(ctx, type, f0, f1, start, dur, gainPeak) {
+    const out = masterNode || ctx.destination;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
@@ -138,13 +162,17 @@ window.LS = window.LS || {};
     g.gain.linearRampToValueAtTime(gainPeak, start + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(out);
+    osc.onended = () => {
+      try { osc.disconnect(); g.disconnect(); } catch (_) {}
+    };
     osc.start(start);
-    osc.stop(start + dur + 0.01);
+    osc.stop(start + dur + 0.02);
   }
 
   function playNoise(ctx, filterType, freq, q, start, dur, gainPeak) {
     if (!noiseBuffer) return;
+    const out = masterNode || ctx.destination;
     const src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
     const filter = ctx.createBiquadFilter();
@@ -157,16 +185,24 @@ window.LS = window.LS || {};
     g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
     src.connect(filter);
     filter.connect(g);
-    g.connect(ctx.destination);
+    g.connect(out);
+    src.onended = () => {
+      try { src.disconnect(); filter.disconnect(); g.disconnect(); } catch (_) {}
+    };
     src.start(start);
-    src.stop(start + dur + 0.01);
+    src.stop(start + dur + 0.02);
   }
 
   function playSound(name) {
     if (!window.LS.storage.get().sound) return;
     const ctx = getAudioCtx();
     if (!ctx) return;
-    const t = ctx.currentTime;
+    if (ctx.state !== 'running') {
+      // Resume without queueing stale sounds that burst later on iOS
+      safeResume(ctx);
+      return;
+    }
+    const t = ctx.currentTime + 0.005; // Tiny lookahead avoids iOS attack clicks
 
     switch (name) {
       case 'step': {
@@ -259,7 +295,7 @@ window.LS = window.LS || {};
   }
 
   // Keep unlocking on user gestures & foreground return (handles iOS 'interrupted' state)
-  ['pointerup', 'touchend', 'click', 'keydown'].forEach((evt) => {
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) => {
     window.addEventListener(evt, unlockAudio, { passive: true });
   });
   document.addEventListener('visibilitychange', () => {

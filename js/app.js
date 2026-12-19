@@ -384,7 +384,7 @@
     engine.resetKeyState();
   });
 
-  // Touch D-Pad controls
+  // Touch D-Pad controls (prevent long-press selection / context menu on iOS Safari)
   document.querySelectorAll('.dpad-btn').forEach((btn) => {
     const dir = btn.dataset.dir;
     const down = (e) => {
@@ -393,7 +393,7 @@
       engine.setDirectionHeld(dir, true);
     };
     const up = (e) => {
-      e.preventDefault();
+      if (e) e.preventDefault();
       btn.classList.remove('active');
       engine.setDirectionHeld(dir, false);
     };
@@ -401,6 +401,8 @@
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointercancel', up);
     btn.addEventListener('pointerleave', up);
+    btn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
 
   // Swipe controls directly on game canvas (mobile & tablet)

@@ -22,6 +22,9 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   padding:
     max(6px, env(safe-area-inset-top))
     max(6px, env(safe-area-inset-right))
@@ -696,18 +699,27 @@ html, body {
 }
 
 .dpad-btn {
-  background: rgba(255, 244, 214, 0.85);
+  background: rgba(255, 244, 214, 0.88);
   color: #2c1a0a;
   border: 2px solid #4a2e16;
   border-radius: 10px;
-  font-size: clamp(16px, 3vw, 24px);
-  font-weight: 900;
   cursor: pointer;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+  padding: 0;
+}
+
+.dpad-btn svg {
+  width: 48%;
+  height: 48%;
+  pointer-events: none;
+  display: block;
 }
 
 .dpad-btn.active {
